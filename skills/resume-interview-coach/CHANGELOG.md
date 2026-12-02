@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.0.3
+
+- Fixed Chinese text rendering as tofu boxes (口口口) in the generated DOCX.
+  `run.font.name` only writes `w:ascii`/`w:hAnsi`, so every CJK run fell back to
+  whatever font the viewer substituted; the six section headings set it directly
+  and lost the Chinese font entirely. Fonts are now applied through a helper that
+  always writes `w:eastAsia` (微软雅黑) plus `w:lang w:eastAsia="zh-CN"` on the
+  Normal style and on every heading run.
+
 ## v1.0.2
 
 - `generate_resume.py` now renders date ranges as `2023.09 – 2027.06` instead of

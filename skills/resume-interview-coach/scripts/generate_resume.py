@@ -10,7 +10,40 @@ from typing import Any
 
 from docx import Document
 from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.oxml import OxmlElement
+from docx.oxml.ns import qn
 from docx.shared import Inches, Pt, RGBColor
+
+# East Asian font must be set explicitly. Setting only font.name writes
+# w:ascii/w:hAnsi, so CJK runs fall back to whatever the viewer picks and
+# renderers without that fallback show tofu boxes (口口口) instead of text.
+LATIN_FONT = "Aptos"
+EAST_ASIA_FONT = "微软雅黑"
+
+
+def _apply_fonts(style) -> None:
+    style.font.name = LATIN_FONT
+    rpr = style.element.get_or_add_rPr()
+    _set_rfonts(rpr)
+    lang = rpr.find(qn("w:lang"))
+    if lang is None:
+        lang = OxmlElement("w:lang")
+        rpr.append(lang)
+    lang.set(qn("w:eastAsia"), "zh-CN")
+
+
+def _set_rfonts(rpr) -> None:
+    rfonts = rpr.get_or_add_rFonts()
+    rfonts.set(qn("w:ascii"), LATIN_FONT)
+    rfonts.set(qn("w:hAnsi"), LATIN_FONT)
+    rfonts.set(qn("w:eastAsia"), EAST_ASIA_FONT)
+    rfonts.set(qn("w:cs"), LATIN_FONT)
+
+
+def _apply_run_fonts(run) -> None:
+    # A run that only sets w:ascii/w:hAnsi (what run.font.name does) loses the
+    # East Asian font, so Chinese in that run renders as tofu boxes.
+    _set_rfonts(run._element.get_or_add_rPr())
 
 
 def _safe(value: Any) -> str:
@@ -38,7 +71,7 @@ def _add_section_heading(doc: Document, title: str, visual: bool) -> None:
     run = p.add_run(title)
     run.bold = True
     run.font.size = Pt(11 if visual else 10.5)
-    run.font.name = "Aptos"
+    _apply_run_fonts(run)
     if visual:
         run.font.color.rgb = RGBColor(31, 91, 145)
 
@@ -80,7 +113,7 @@ def build_resume(data: dict[str, Any], output: Path, style: str = "ats") -> Path
     section.right_margin = Inches(0.7)
 
     normal = doc.styles["Normal"]
-    normal.font.name = "Aptos"
+    _apply_fonts(normal)
     normal.font.size = Pt(9.5)
     normal.paragraph_format.space_after = Pt(3)
 

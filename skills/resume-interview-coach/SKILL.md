@@ -1,6 +1,6 @@
 ---
 name: resume-interview-coach
-version: 1.0.2
+version: 1.0.3
 display_name: 简历与面试教练
 display_name_en: "Resume & Interview Coach"
 description_zh: 解析 DOCX、PDF 与图片简历，诊断问题、按目标岗位改写经历，并生成可编辑的 Word/PDF；可选做公司调研与面试准备，全程不虚构经历。
