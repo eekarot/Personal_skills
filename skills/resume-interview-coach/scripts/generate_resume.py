@@ -25,6 +25,12 @@ def _join_nonempty(values) -> str:
     return " | ".join(_safe(v) for v in values if _safe(v))
 
 
+def _date_range(start, end) -> str:
+    """Render a date range as `2023.09 – 2027.06` instead of `2023.09 | 2027.06`."""
+    parts = [_safe(v) for v in (start, end) if _safe(v)]
+    return " – ".join(parts)
+
+
 def _add_section_heading(doc: Document, title: str, visual: bool) -> None:
     p = doc.add_paragraph()
     p.paragraph_format.space_before = Pt(9)
@@ -111,7 +117,7 @@ def build_resume(data: dict[str, Any], output: Path, style: str = "ats") -> Path
         _add_section_heading(doc, "教育经历", visual)
         for item in education:
             left = _join_nonempty([item.get("school"), item.get("degree"), item.get("major")])
-            right = _join_nonempty([item.get("start_date"), item.get("end_date")])
+            right = _date_range(item.get("start_date"), item.get("end_date"))
             _add_entry_title(doc, left, right)
             for detail in item.get("details") or []:
                 _add_bullet(doc, detail)
@@ -121,7 +127,7 @@ def build_resume(data: dict[str, Any], output: Path, style: str = "ats") -> Path
         _add_section_heading(doc, "工作经历", visual)
         for item in work:
             left = _join_nonempty([item.get("company"), item.get("position"), item.get("location")])
-            right = _join_nonempty([item.get("start_date"), item.get("end_date")])
+            right = _date_range(item.get("start_date"), item.get("end_date"))
             _add_entry_title(doc, left, right)
             for bullet in item.get("highlights") or []:
                 _add_bullet(doc, bullet)
@@ -131,7 +137,7 @@ def build_resume(data: dict[str, Any], output: Path, style: str = "ats") -> Path
         _add_section_heading(doc, "项目经历", visual)
         for item in projects:
             left = _join_nonempty([item.get("name"), item.get("role")])
-            right = _join_nonempty([item.get("start_date"), item.get("end_date")])
+            right = _date_range(item.get("start_date"), item.get("end_date"))
             _add_entry_title(doc, left, right)
             technologies = item.get("technologies") or []
             if technologies:

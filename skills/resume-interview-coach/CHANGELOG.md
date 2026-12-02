@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.0.2
+
+- `generate_resume.py` now renders date ranges as `2023.09 – 2027.06` instead of
+  joining them with the generic ` | ` separator, which read like a table artifact
+  on the page. Applies to education, work experience and project entries.
+
 ## v1.0.1
 
 - Frontmatter rewritten as a flat, single-line mapping with the fields the skill
