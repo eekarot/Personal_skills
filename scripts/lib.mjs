@@ -35,15 +35,26 @@ export function parseFrontmatter(text, file = 'SKILL.md') {
   const problems = [];
   const lines = match[1].split(/\r?\n/);
   lines.forEach((raw, index) => {
-    const line = raw.trim();
-    if (!line || line.startsWith('#')) return;
-    const kv = /^([A-Za-z_][A-Za-z0-9_]*):\s*(.*)$/.exec(line);
+    const lineNumber = index + 2;
+    if (!raw.trim() || raw.trim().startsWith('#')) return;
+    // Indented lines mean nested maps / block scalars. We require a flat mapping:
+    // a nested `metadata: { version: ... }` would otherwise look like a top-level
+    // `version` and hide the fact that the platform cannot see it.
+    if (/^[ \t]+\S/.test(raw)) {
+      problems.push(`第 ${lineNumber} 行是缩进内容（嵌套映射或多行标量），frontmatter 只支持单行 key: value`);
+      return;
+    }
+    const kv = /^([A-Za-z_][A-Za-z0-9_]*):\s*(.*)$/.exec(raw.trim());
     if (!kv) {
-      problems.push(`第 ${index + 2} 行不是 key: value 形式：${line.slice(0, 40)}`);
+      problems.push(`第 ${lineNumber} 行不是 key: value 形式：${raw.trim().slice(0, 40)}`);
       return;
     }
     const key = kv[1];
     let value = kv[2].trim();
+    if (value === '>' || value === '|' || value === '>-' || value === '|-') {
+      problems.push(`第 ${lineNumber} 行 ${key} 使用了多行标量（${value}），请改写成单行`);
+      return;
+    }
     if (value.startsWith('[') && value.endsWith(']')) {
       data[key] = value
         .slice(1, -1)
@@ -90,8 +101,8 @@ export function readSkill(slug) {
   const dir = path.join(SKILLS_DIR, slug);
   const skillFile = path.join(dir, 'SKILL.md');
   if (!existsSync(skillFile)) throw new Error(`skills/${slug}/SKILL.md 不存在`);
-  const { data, body } = parseFrontmatter(readFileSync(skillFile, 'utf8'), `skills/${slug}/SKILL.md`);
-  return { slug, dir, data, body };
+  const { data, body, problems } = parseFrontmatter(readFileSync(skillFile, 'utf8'), `skills/${slug}/SKILL.md`);
+  return { slug, dir, data, body, problems };
 }
 
 /** Maximum packaged depth: files at the skill root, or one subdirectory deep. */

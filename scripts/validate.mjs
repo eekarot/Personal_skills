@@ -36,6 +36,7 @@ for (const slug of listSkillDirs()) {
     continue;
   }
   const { data, body } = skill;
+  for (const problem of skill.problems ?? []) fail(problem);
 
   for (const field of REQUIRED_FIELDS) {
     if (!data[field]) fail(`缺少必填字段 ${field}`);
