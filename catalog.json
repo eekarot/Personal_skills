@@ -1,0 +1,19 @@
+{
+  "count": 1,
+  "skills": [
+    {
+      "name": "christmas-gesture-tree",
+      "version": "2.0.2",
+      "display_name": "手势圣诞树",
+      "display_name_en": "Christmas Gesture Tree",
+      "description_zh": "在本机用手势（握拳、张手、捏合）驱动一棵 3D 粒子圣诞树，支持四套主题、照片故事和本地视频/GIF 导出，全程离线运行、不上传摄像头画面。",
+      "description_en": "Runs a fully local, webcam-driven 3D particle Christmas tree with fist, open-palm and pinch gestures, plus four visual themes, a photo story editor and local MP4/WebM or GIF export. No cloud service and no camera uploads.",
+      "tags": [
+        "webapp",
+        "video"
+      ],
+      "path": "skills/christmas-gesture-tree",
+      "files": 9
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+node_modules/
+dist/
+*.log
+.DS_Store
+Thumbs.db
+
+# 技能运行时会生成的内容，不入库
+skills/*/public/wasm/
+skills/*/public/models/
+skills/*/.vite/

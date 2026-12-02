@@ -1,0 +1,17 @@
+{
+  "name": "personal-skills",
+  "private": true,
+  "version": "1.0.0",
+  "description": "A personal collection of Agent skills, one directory per skill.",
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "validate": "node scripts/validate.mjs",
+    "catalog": "node scripts/catalog.mjs",
+    "pack": "node scripts/pack.mjs",
+    "pack:all": "node scripts/pack.mjs --all",
+    "check": "node scripts/validate.mjs && node scripts/catalog.mjs"
+  }
+}

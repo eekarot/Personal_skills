@@ -1,0 +1,46 @@
+name: Validate skills
+
+on:
+  push:
+    branches: [main]
+    tags: ['*']
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Validate every skill
+        run: node scripts/validate.mjs
+      - name: Ensure catalog and README table are up to date
+        run: |
+          node scripts/catalog.mjs
+          if [ -n "$(git status --porcelain README.md catalog.json)" ]; then
+            echo "::error::README.md 或 catalog.json 不是最新，本地跑一次 npm run catalog 再提交"
+            git --no-pager diff -- README.md catalog.json
+            exit 1
+          fi
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: validate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Build skill packages
+        run: node scripts/pack.mjs --all
+      - name: Attach packages to the release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.zip
+          generate_release_notes: true
