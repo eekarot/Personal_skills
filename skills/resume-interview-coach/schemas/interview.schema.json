@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Interview Question Set",
+  "type": "object",
+  "properties": {
+    "company": {
+      "type": "string"
+    },
+    "job_title": {
+      "type": "string"
+    },
+    "research_sources": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "questions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string"
+          },
+          "question": {
+            "type": "string"
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "answer_framework": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "candidate_answer": {
+            "type": "string"
+          },
+          "follow_ups": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "gaps_or_risks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "category",
+          "question"
+        ]
+      }
+    }
+  },
+  "required": [
+    "questions"
+  ]
+}

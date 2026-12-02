@@ -1,0 +1,65 @@
+{
+  "personal_info": {
+    "name": "张三",
+    "phone": "138****0000",
+    "email": "zhangsan@example.com",
+    "location": "成都"
+  },
+  "summary": "具备软件工程与 AI 应用开发经验，参与过企业知识检索和自动化工具项目。此处为演示内容，实际使用时应替换为用户确认的信息。",
+  "education": [
+    {
+      "school": "某某大学",
+      "degree": "本科",
+      "major": "计算机科学与技术",
+      "start_date": "2015.09",
+      "end_date": "2019.06",
+      "details": []
+    }
+  ],
+  "work_experience": [
+    {
+      "company": "示例科技有限公司",
+      "position": "软件工程师",
+      "start_date": "2020.07",
+      "end_date": "至今",
+      "highlights": [
+        "参与内部知识检索工具开发，负责文档解析与检索接口实现（示例事实，不能直接作为真实简历内容）。"
+      ]
+    }
+  ],
+  "project_experience": [
+    {
+      "name": "企业知识检索平台",
+      "role": "开发成员",
+      "start_date": "2023.01",
+      "end_date": "2023.09",
+      "technologies": [
+        "Python",
+        "向量检索"
+      ],
+      "background": "为内部资料提供统一检索入口（示例）",
+      "responsibilities": [
+        "实现文档解析与基础检索流程（示例）"
+      ],
+      "results": [],
+      "highlights": []
+    }
+  ],
+  "skills": [
+    {
+      "category": "编程语言",
+      "items": [
+        "Python"
+      ]
+    },
+    {
+      "category": "技术方向",
+      "items": [
+        "文档解析",
+        "信息检索"
+      ]
+    }
+  ],
+  "certificates": [],
+  "additional": []
+}

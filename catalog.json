@@ -1,5 +1,5 @@
 {
-  "count": 1,
+  "count": 2,
   "skills": [
     {
       "name": "christmas-gesture-tree",
@@ -14,6 +14,21 @@
       ],
       "path": "skills/christmas-gesture-tree",
       "files": 9
+    },
+    {
+      "name": "resume-interview-coach",
+      "version": "1.0.1",
+      "display_name": "简历与面试教练",
+      "display_name_en": "Resume & Interview Coach",
+      "description_zh": "解析 DOCX、PDF 与图片简历，诊断问题、按目标岗位改写经历，并生成可编辑的 Word/PDF；可选做公司调研与面试准备，全程不虚构经历。",
+      "description_en": "Parses DOCX, PDF and image resumes, diagnoses gaps, tailors experience to a target job, and exports editable Word and PDF resumes, with optional company research and interview preparation.",
+      "tags": [
+        "career",
+        "document",
+        "python"
+      ],
+      "path": "skills/resume-interview-coach",
+      "files": 23
     }
   ]
 }

@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Job Profile",
+  "type": "object",
+  "properties": {
+    "company": {
+      "type": "string"
+    },
+    "job_title": {
+      "type": "string"
+    },
+    "seniority": {
+      "type": "string"
+    },
+    "location": {
+      "type": "string"
+    },
+    "responsibilities": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "must_have": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "preferred": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "technology_stack": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "business_domain": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "source_text": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "job_title"
+  ]
+}
