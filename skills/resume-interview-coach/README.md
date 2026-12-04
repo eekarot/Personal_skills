@@ -28,6 +28,7 @@ resume-interview-coach/
 │   ├── resume-principles.md
 │   ├── resume-writing-rules.md
 │   ├── resume-rewriting-playbook.md   ← 怎么写“亮点”（对照示例 + 硬指标）
+│   ├── gaps-format.md             ← 补充信息清单的格式与写法（填空式，不写问卷）
 │   ├── job-matching-rules.md
 │   ├── interview-generation.md
 │   └── fact-integrity-rules.md
@@ -35,6 +36,7 @@ resume-interview-coach/
 │   ├── setup_check.py
 │   ├── parse_resume.py            ← 多栏 PDF 按列重排 + 结构告警
 │   ├── lint_resume_content.py     ← 内容质检（退出码 1 = 不得交付）
+│   ├── build_gaps.py              ← 生成补充信息清单 gaps.md（--check 查残留占位符）
 │   ├── resume_styles.py           ← 样式档案（模板都在这里，改版式不改这个之外的代码）
 │   ├── generate_resume.py         ← 按档案渲染 + 1 页优先自适应
 │   ├── generate_samples.py        ← 用样例简历渲染全部样式，供选型

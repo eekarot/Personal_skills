@@ -43,10 +43,21 @@ EMPTY_PHRASES: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"学习能力强|沟通能力强|抗压能力"), "无证据的自我评价"),
 ]
 
-ANCHOR_UNITS = re.compile(
-    r"(条|个|次|人|家|款|套|版|场|篇|屏|张|轮|周|天|小时|门店|粉丝|万|%|SKU|GB|MB)",
-    re.IGNORECASE,
-)
+# 锚点分四维，缺哪一维决定该问用户什么（见 build_gaps.py）。
+# 判定必须"数字 + 单位"成对出现：只按单位关键词匹配会把「版式」「门店」「个人」
+# 当成数量，于是「协助优化版式」这种纯职责句被误判为有锚点。
+ANCHOR_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
+    ("结果", re.compile(r"获(?!得|取)|获奖|获评|荣获|评为|采用|沿用|上线|验收|复购|转化")),
+    ("规模", re.compile(
+        r"\d+\s*(?:条|个|次|人|家|款|套|版|场|篇|屏|张|轮|周|天|小时|门店|粉丝|万|%|GB|MB|SKU)"
+        r"|(?:前|近|约)\s*\d+\s*%"
+        r"|(?:多|数|数十|上百|近半)\s*(?:个|家|款|条|次|人)"
+        r"|全国|大区",
+        re.IGNORECASE)),
+    ("方法", re.compile(r"模板|规范|流程|脚本|复用|清单|标准|SOP|文档")),
+    ("难点", re.compile(r"难度|限制|压缩|超时|返工|来不及|冲突|预算|只有一个")),
+]
+ANCHOR_DIMENSIONS = tuple(name for name, _ in ANCHOR_PATTERNS)
 YEAR_LIKE = re.compile(r"^(19|20)\d\d(\.\d+)?$")
 YEAR_IN_TEXT = re.compile(r"(19|20)\d\d(?:\.\d+)?(?:年)?")
 
@@ -106,11 +117,27 @@ def best_source_match(text: str, sentences: list[str]) -> tuple[str, float]:
     return best, score
 
 
+def detect_anchors(text: str) -> set[str]:
+    """返回这条要点已经具备哪些锚点维度（结果 / 规模 / 方法 / 难点）。"""
+    return {name for name, pattern in ANCHOR_PATTERNS if pattern.search(text)}
+
+
+# 追问顺序与"价值顺序"不同：规模几乎人人都答得出，结果常常答不出。
+# 先问最可能被回答的那一格，用户才不会在第一题就卡住。
+GAP_PRIORITY = ("规模", "结果", "方法", "难点")
+
+
+def missing_anchor(text: str) -> str:
+    """返回下一个该问的锚点维度；四项都有则返回空串。"""
+    present = detect_anchors(text)
+    for name in GAP_PRIORITY:
+        if name not in present:
+            return name
+    return ""
+
+
 def has_anchor(text: str) -> bool:
-    stripped = YEAR_IN_TEXT.sub("", text)
-    if re.search(r"\d", stripped):
-        return True
-    return bool(ANCHOR_UNITS.search(text))
+    return bool(detect_anchors(text))
 
 
 def empty_phrases(text: str) -> list[str]:
@@ -200,7 +227,7 @@ def lint(resume: dict[str, Any], source_text: str) -> dict[str, Any]:
             if has_anchor(text):
                 anchor_ok += 1
             else:
-                add("warn", "缺锚点", location, "没有数字/规模/交付物/难点，读起来像职责清单")
+                add("warn", "缺锚点", location, f"缺「{missing_anchor(text) or '锚点'}」：读起来像职责清单，补不上一格就删掉这条")
 
         for label in empty_phrases(text):
             add("error", "空话", location, f"命中空话表达：{label}")
@@ -385,6 +412,8 @@ def main() -> int:
             (out / "revision_comparison.md").write_text(comparison, encoding="utf-8")
             print(f"已写入：{(out / 'lint_report.md').resolve()}")
             print(f"已写入：{(out / 'revision_comparison.md').resolve()}")
+            print("提示：请为 revision_comparison.md 的「改动理由」逐条填写；"
+                  "重跑本命令会清空已填内容，所以放在最后一次 lint 之后填。")
         else:
             print(report)
         counts = result["counts"]

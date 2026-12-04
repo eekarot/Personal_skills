@@ -17,7 +17,8 @@ from docx import Document
 from docx.enum.text import WD_TAB_ALIGNMENT
 
 from generate_resume import build_resume
-from lint_resume_content import lint, source_sentences
+from build_gaps import MAX_GAPS, check_filled, collect_gaps, render_gaps
+from lint_resume_content import detect_anchors, lint, missing_anchor, source_sentences
 from parse_resume import _detect_column_boundary
 from resume_styles import STYLE_PROFILES, content_width_in, estimate_pages, get_profile, resolve_style
 
@@ -138,6 +139,90 @@ class LintTests(unittest.TestCase):
     def test_source_sentences_drops_short_noise(self):
         self.assertNotIn("❖", source_sentences(SOURCE))
         self.assertTrue(all(len(s) >= 6 for s in source_sentences(SOURCE)))
+
+
+class AnchorTests(unittest.TestCase):
+    def test_units_inside_words_are_not_anchors(self):
+        # 「版式」里的「版」、「门店」里的「店」不是数量；只按关键词匹配会把
+        # 「协助优化版式」误判成有锚点，于是这条要点永远拿不到追问。
+        self.assertEqual(detect_anchors("协助优化版式与视觉呈现"), set())
+        self.assertEqual(detect_anchors("对接线下门店跟进落地"), set())
+
+    def test_number_plus_unit_is_a_scale_anchor(self):
+        self.assertIn("规模", detect_anchors("3 个月产出 12 条"))
+        self.assertIn("规模", detect_anchors("覆盖 8 家门店"))
+
+    def test_award_counts_as_result_anchor(self):
+        self.assertIn("结果", detect_anchors("获校园志愿者优秀干事"))
+
+    def test_gap_type_follows_askability_order(self):
+        # 一个四项全缺的要点，先问「规模」——它最可能被回答。
+        self.assertEqual(missing_anchor("负责抖音账号视频剪辑"), "规模")
+        # 已有规模，就问结果。
+        self.assertEqual(missing_anchor("3 个月产出 12 条"), "结果")
+
+
+class GapsTests(unittest.TestCase):
+    RESUME = {
+        "personal_info": {"name": "张三"},
+        "summary": "数字媒体技术本科在读，成绩前 30%。",
+        "work_experience": [
+            {"company": "甲公司", "position": "设计实习", "highlights": [
+                "参与包装设计实操",
+                "负责抖音账号视频剪辑",
+                "参与中秋广告片剪辑，配合现场执行",
+            ]},
+            {"company": "乙公司", "position": "数据实习", "highlights": [
+                "整理生产数据台账",
+            ]},
+        ],
+    }
+
+    def _collect(self):
+        gaps, result = collect_gaps(self.RESUME, "原文")
+        return gaps, result
+
+    def test_covers_every_missing_anchor_bullet(self):
+        gaps, _ = self._collect()
+        self.assertEqual(len(gaps), 4, [g["text"] for g in gaps])
+
+    def test_each_entry_gets_a_question_before_any_entry_gets_two(self):
+        gaps, _ = self._collect()
+        entries = [g["label"].split(" · ")[1] for g in gaps[:2]]
+        self.assertEqual(entries, ["甲公司", "乙公司"])
+
+    def test_required_count_is_two(self):
+        gaps, _ = self._collect()
+        self.assertEqual(sum(1 for g in gaps if g["required"]), 2)
+
+    def test_render_gives_three_gradients_and_skip_hint(self):
+        gaps, result = self._collect()
+        text = render_gaps(self.RESUME, result, gaps)
+        self.assertIn("跳过", text)
+        self.assertIn("也算数", text)
+        self.assertIn("规模", text)
+        self.assertIn("现在就能投", text)
+        self.assertLessEqual(text.count("## ①"),
+                             1)
+
+    def test_render_caps_at_max_gaps(self):
+        resume = {"personal_info": {"name": "张三"}, "work_experience": [
+            {"company": "甲公司", "position": "实习",
+             "highlights": [f"承担日常事务第 {i} 项" for i in range(1, 9)]},
+        ]}
+        gaps, result = collect_gaps(resume, "原文")
+        text = render_gaps(resume, result, gaps)
+        self.assertGreater(len(gaps), MAX_GAPS)
+        self.assertIn("条缺口未展开", text)
+        self.assertEqual(text.count("<!--FILL"), MAX_GAPS)
+
+    def test_check_flags_unfilled_placeholder(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "gaps.md"
+            path.write_text("> <!--FILL: 负责抖音账号视频剪辑，__ 条-->", encoding="utf-8")
+            self.assertEqual(check_filled(path), 1)
+            path.write_text("> 负责抖音账号视频剪辑，__ 条", encoding="utf-8")
+            self.assertEqual(check_filled(path), 0)
 
 
 class StyleTests(unittest.TestCase):
