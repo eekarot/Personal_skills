@@ -8,3 +8,7 @@ Thumbs.db
 skills/*/public/wasm/
 skills/*/public/models/
 skills/*/.vite/
+
+# Python
+__pycache__/
+*.py[cod]

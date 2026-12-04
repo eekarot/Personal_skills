@@ -1,5 +1,35 @@
 # Changelog
 
+## v1.1.0
+
+- **内容质检**：新增 `scripts/lint_resume_content.py`，在生成 DOCX 之前拦住
+  四类真实事故——照抄原文（逐条算句子相似度，>60% 报错）、空话
+  （"负责…工作""具备…能力"）、事实漂移（原文没有的强主张词）、
+  事实丢失（原文的数字/奖项/手机号/邮箱在新简历里消失）。同时产出
+  `revision_comparison.md`（原文 → 新文 → 改动理由）。退出码 1 表示不得交付。
+- **亮点方法论**：新增 `references/resume-rewriting-playbook.md`，给出
+  "规模 / 难点 / 方法 / 结果"四类补充维度和 12 组 before/after 对照。
+  没有它，模型在"不得虚构"的约束下只能把原句换词。
+- **流程门禁**：`SKILL.md` 第 4 步给出 6 个最小追问，第 8 步前置三条门禁
+  （事实台账、lint error=0、对照表已填），完成前检查改成可执行命令。
+- **模板库**：`templates/*.docx` 删除（从未被代码引用，"视觉版"因此形同虚设）。
+  模板改为 `scripts/resume_styles.py` 里的 7 个样式档案：`ats-classic`、
+  `ats-compact`、`ats-serif`、`ats-accent`、`ats-sectioned`、`visual-band`、
+  `visual-sidebar`，每个带 `ats_level` 声明（safe/medium/risky）。
+  `--style ats` / `--style visual` 保留为别名。
+- **版面**：日期改用右对齐 tab stop（原来是用 4 个空格拼出来的，每条日期起始位置都不一样）；
+  小节标题加 `keep_with_next`（原来"其他信息"标题会留在上一页、内容翻页）；
+  页面显式设为 A4（python-docx 默认 Letter，导致 tab 位和页数全偏）；
+  溢出时按 `fit_scales` 降一档字号，不再静默多出一页残行。
+- **`validate_output.py`**：新增版面校验（A4、safe 样式不得含表格/图片、
+  日期右对齐 tab、标题孤行、最小字号、估算页数），`--render` 可调本机
+  LibreOffice 取真实页数。
+- **`parse_resume.py`**：多栏 PDF（左栏+右栏）不再按原始文本顺序输出，
+  改为按列重排并给出警告；另外在板块标题少于 3 个时告警。
+- **`generate_samples.py`**：一条命令渲染全部样式到 `docs/samples/`，
+  并断言"所有样式的内容一致，只允许版式不同"。
+- 测试从 2 个 smoke test 扩到 19 个，覆盖上述每一条约束。
+
 ## v1.0.3
 
 - Fixed Chinese text rendering as tofu boxes (口口口) in the generated DOCX.

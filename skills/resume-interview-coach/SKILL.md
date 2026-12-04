@@ -1,6 +1,6 @@
 ---
 name: resume-interview-coach
-version: 1.0.3
+version: 1.1.0
 display_name: 简历与面试教练
 display_name_en: "Resume & Interview Coach"
 description_zh: 解析 DOCX、PDF 与图片简历，诊断问题、按目标岗位改写经历，并生成可编辑的 Word/PDF；可选做公司调研与面试准备，全程不虚构经历。
@@ -29,13 +29,15 @@ description: Analyze and optimize resumes from DOCX, PDF and image files - diagn
 
 1. **真实性优先**：不得虚构工作经历、项目、职责、技术栈、团队规模、指标、奖项、证书或成果。
 2. **先解析、再诊断、后改写**：不得在未理解原始简历前直接重写。
-3. **缺什么问什么**：只询问会显著影响简历质量或岗位匹配的缺失信息；合并相关问题，允许用户回答“不清楚/不方便提供”。
-4. **可追溯**：优化内容必须能追溯到原始简历或用户明确补充的事实。推测不得写成事实。
-5. **用户确认**：重要事实、数字、职责范围或有歧义的改写必须向用户确认。
-6. **本地优先**：文件解析、结构化数据、Word 生成和 PDF 转换尽可能在本地完成。宿主模型可能是云端模型；如果简历内容会发送给远程模型服务，应如实提示。
-7. **联网需授权**：公司研究和公开面试经验搜索是可选功能。只有用户明确同意后才搜索。
-8. **不覆盖原件**：原始简历只读；新版本另存。不同岗位分别保存版本。
-9. **清晰交付**：优先交付可编辑 DOCX；PDF 为便于阅读和投递的副本。若无法转换 PDF，说明原因，不伪造文件。
+3. **亮点来自事实**：调亮点靠补充“规模 / 难点 / 方法 / 结果”四类真实信息，不靠换形容词。只改措辞不算优化，参 `references/resume-rewriting-playbook.md`。
+4. **缺什么问什么**：只询问会显著影响简历质量或岗位匹配的缺失信息；合并相关问题，允许用户回答“不清楚/不方便提供”。
+5. **可追溯**：优化内容必须能追溯到原始简历或用户明确补充的事实。推测不得写成事实。
+6. **用户确认**：重要事实、数字、职责范围或有歧义的改写必须向用户确认。
+7. **本地优先**：文件解析、结构化数据、Word 生成和 PDF 转换尽可能在本地完成。宿主模型可能是云端模型；如果简历内容会发送给远程模型服务，应如实提示。
+8. **联网需授权**：公司研究和公开面试经验搜索是可选功能。只有用户明确同意后才搜索。
+9. **不覆盖原件**：原始简历只读；新版本另存。不同岗位分别保存版本。
+10. **清晰交付**：优先交付可编辑 DOCX；PDF 为便于阅读和投递的副本。若无法转换 PDF，说明原因，不伪造文件。
+11. **有据可查**：生成交付版前必须留下事实台账、质检报告和修订对照表；没有留痕就不算做完（见第 8 步门禁）。
 
 ## 适用范围
 
@@ -74,6 +76,7 @@ description: Analyze and optimize resumes from DOCX, PDF and image files - diagn
 4. 阅读提取结果，按 `schemas/resume.schema.json` 归一化为 `candidate_profile.json`。
 5. 对无法确定的字段使用空值或空数组，不要猜测。
 6. 保存原始文本、页码/段落来源和解析警告，供后续核对。
+7. **必须读 `extraction_warnings`**：出现“检测到多栏版式”或“只识别到 N 个板块标题”时，说明原文是双栏/侧栏排版，按文本顺序还原板块容易错位，必须对照视觉结果核对板块归属，不能默认抽取顺序正确。
 
 ### 2. 建立事实台账
 
@@ -94,6 +97,7 @@ description: Analyze and optimize resumes from DOCX, PDF and image files - diagn
 - 原始简历中的内容可作为“来源事实”，但存在歧义或明显冲突时仍需确认。
 - 用户补充的事实在用户明确表达后可标记为已确认。
 - 推断内容标记为 `unverified`，不得写入最终简历。
+- 用户补充的事实在记录时顺便标明它属于哪个锚点维度（规模 / 难点 / 方法 / 结果），第 4 步按缺格追问，避免问完还是只有形容词。
 - 不将身份证号、家庭住址、婚姻状况等与岗位无关的信息用于优化或联网搜索。
 
 ### 3. 诊断简历
@@ -107,34 +111,41 @@ description: Analyze and optimize resumes from DOCX, PDF and image files - diagn
 5. 技能描述：是否有真实经历支撑，是否堆砌关键词。
 6. 表达质量：是否具体、简洁、主动，是否存在空话。
 7. 版面可读性：层级、字体、间距、篇幅和 ATS 可解析性。
+8. 亮点密度：逐条标注“动作 / 对象 / 结果”三格，标出缺哪一格（这就是第 4 步的提问依据）。一条都没有锛点的要点，就是需要补信息或删掉的要点。
 
 评估分数只能作为诊断辅助。必须说明评分依据和证据，不得把分数解释为录用概率。
 
 ### 4. 信息补充
 
-当缺少关键信息时，先形成“问题清单”，再向用户提问。优先追问：
+当缺少关键信息时，先形成“问题清单”，再向用户提问。优先追问（最小清单，一轮问完）：
 
-- 用户本人负责的模块和边界
-- 实际使用的技术、工具和方法
-- 解决的具体问题和技术难点
-- 可验证的结果、规模或效果
-- 项目时间、团队协作方式（确实有必要时）
+1. 这件事你负责的边界到哪里（哪些是你做的，哪些是别人做的）？
+2. 涉及多少个（款/条/场/家/份）？账号或项目大概什么量级？
+3. 最难的一次是什么？当时有什么限制，你怎么取舍的？
+4. 有没有总结成模板/规范/流程？后来谁在用？
+5. 用什么工具、做出了什么可交付物？
+6. 结果是被采用、被沿用，还是只交了作业？
 
 提问规则：
 - 一轮尽量合并 3–5 个相关问题，不要反复零散追问。
 - 允许用户跳过不清楚或不方便提供的问题。
-- 不强迫用户提供量化数据；没有数据时可使用准确的定性描述。
+- 不强迫用户提供量化数据；没有数字时可使用准确的定性描述（规模词、难点、方法、被谁使用）。
 - 不根据职位名称、行业常识或 JD 推断用户做过某项工作。
+- **留痕**：用户的回答写进 `resume_facts.json`（`source: user_provided`）；若用户明确表示不补充，也要把这条决定记录在 `diagnosis_report.md` 里，并在交付时说明“本次仅做语言层优化”。
 
 ### 5. 通用优化（general）
+
+**改写方法见 `references/resume-rewriting-playbook.md`，硬性指标见 `references/resume-writing-rules.md`。**
 
 - 优先保留事实和重要经历。
 - 改善标题、段落、项目顺序和语言表达。
 - 项目描述优先采用：背景/目标 → 个人职责 → 技术方案 → 关键难点 → 结果。
 - 工作经历优先区分：职责范围、关键行动、业务/技术结果。
 - 删除重复、空泛和无证据的形容词。
-- 不强制所有经历都写成量化成果。
-- 生成 `resume_general.json`，再生成 DOCX。
+- 不强制所有经历都写成量化成果，但每条要点必须至少有一个锛点（数字/规模/交付物/难点）。
+- 单条要点 ≤ 45 字，动词开头；禁止把原句换个动词就交（相似度 > 60% 会被质检拦下）。
+- 个人简介 ≤ 3 句 / 100 字，不重复技能清单。
+- 生成 `resume_general.json`，先跑质检（见第 8 步）再生成 DOCX。
 
 ### 6. 岗位定向优化（targeted）
 
@@ -157,41 +168,57 @@ description: Analyze and optimize resumes from DOCX, PDF and image files - diagn
 ### 7. 用户审阅与版本迭代
 
 在最终生成前，向用户简要说明：
-- 主要修改点
+- 主要修改点（带上 `revision_comparison.md` 的对照）
 - 仍然缺少或未确认的信息
-- 是否有事实表述需要用户核实
+- 是否有事实表述需要用户核实（质检报告里的 `[review] 强主张词` 必须逐条确认）
 
 用户提出修改后，更新当前版本并记录 `revision_log.md`。不得无故删除已确认的重要经历。
 
 ### 8. 生成文件
 
-准备好结构化简历 JSON 后，执行：
+**三条门禁（缺一不可，否则不得生成交付版 DOCX）**
+
+1. `resume_output/resume_facts.json` 存在，且每条改写都能追溯。
+2. `resume_output/lint_report.md` 存在且 **error 为 0**（`[warn]` 可接受，`[review]` 需逐条向用户确认）。
+3. `resume_output/revision_comparison.md` 已生成，且「改动理由」不为空。
+
+第 2、3 条由同一个命令产出：
 
 ```bash
+python scripts/lint_resume_content.py \
+  --resume "resume_output/resume_general.json" \
+  --source "resume_output/parsed_resume.json" \
+  --output "resume_output"
+```
+
+退出码为 1 说明存在 error（照抄原文、空话、事实漂移、事实丢失），必须先改文案，**不得带着 error 生成交付版**。
+
+选样式并生成：
+
+```bash
+python scripts/generate_resume.py --list-styles
 python scripts/generate_resume.py \
   --input "resume_output/resume_general.json" \
   --output "resume_output/resume_general.docx" \
-  --style ats
+  --style ats-classic
 ```
 
-可选视觉样式：
-```bash
-python scripts/generate_resume.py --input "<json>" --output "<docx>" --style visual
-```
+样式选择规则：
+- **网申 / ATS 系统 / 不确定投递渠道** → 只用 `ats_level=safe` 的样式（`ats-classic`、`ats-compact`、`ats-serif`）。
+- `ats-accent`、`ats-sectioned`、`visual-band` 为 `medium`：可直接看人眼，但部分系统解析会错行。
+- `visual-sidebar` 为 `risky`（含表格与深色栏）：**只用于导出 PDF 后人工投递**，不得用于网申。
+- 生成器会按 `fit_scales` 自动降一档字号以保持 1 页；若已降到最小仍超出，会告警——此时应删减少价值内容，不得靠删事实换页数。
 
-尝试导出 PDF：
+导出 PDF 与验证版面：
+
 ```bash
 python scripts/export_pdf.py \
   --input "resume_output/resume_general.docx" \
   --output "resume_output/resume_general.pdf"
+python scripts/validate_output.py "resume_output/resume_general.docx" --style ats-classic --render
 ```
 
-执行验证：
-```bash
-python scripts/validate_output.py "resume_output/resume_general.docx"
-```
-
-默认优先 ATS 单栏版。视觉版仅作为可选版本。Word 必须可编辑。PDF 转换依赖本机 LibreOffice；不可用时应提示安装或只交付 DOCX。
+版面检查会校验：A4 页面、声明为 safe 的样式不得含表格/图片、日期右对齐 tab 位、小节标题不与内容分页、最小字号、页数。Word 必须可编辑。PDF 转换依赖本机 LibreOffice；不可用时应提示安装或只交付 DOCX。
 
 ### 9. 面试准备（必须先询问并获得明确同意）
 
@@ -238,7 +265,8 @@ python scripts/validate_output.py "resume_output/resume_general.docx"
 - `resume_general.docx`
 - `resume_general.pdf`（本地转换可用时）
 - `diagnosis_report.md`
-- `revision_comparison.md`
+- `lint_report.md`（内容质检，error 必须为 0）
+- `revision_comparison.md`（原文→新文对照 + 改动理由）
 
 ### 岗位定向
 - `job_analysis.md`
@@ -254,13 +282,19 @@ python scripts/validate_output.py "resume_output/resume_general.docx"
 
 ## 完成前检查
 
+部分项可以直接跑命令验证，不要只凭感觉打勾。
+
 - [ ] 原始文件没有被覆盖
 - [ ] 没有新增未经确认的事实或数字
-- [ ] 所有关键经历均可追溯
-- [ ] JD 要求与候选人证据映射清楚
-- [ ] 用户已确认有歧义的关键表述
+- [ ] 所有关键经历均可追溯：`python scripts/lint_resume_content.py --resume <json> --source <parsed.json>` 退出码为 0
+- [ ] 质检报告里没有 error：`lint_report.md` 的 error 计数为 0
+- [ ] 所有 `[review] 强主张词` 已向用户确认
+- [ ] 没有把原文的数字/奖项/联系方式弄丢（同上，事实丢失检查）
+- [ ] JD 要求与候选人证据映射清楚（targeted 模式）
 - [ ] 面试联网搜索已获得明确授权
 - [ ] 外部资料带来源和日期
-- [ ] DOCX 能正常打开且内容非空
+- [ ] DOCX 能正常打开且内容非空：`python scripts/validate_output.py <docx> --style <id>`
+- [ ] 版面通过：页面为 A4、日期右对齐、无标题孤行、页数不超上限（同上命令的版面部分）
+- [ ] 用了 `ats_level=safe` 以外的样式时，已告知用户其 ATS 风险
 - [ ] PDF 若已交付则能正常打开
 - [ ] 清楚告知用户输出文件位置和未完成事项
