@@ -404,6 +404,9 @@ def _render_two_col_tail(doc, data, profile, trace, width, scale) -> None:
     _table_no_borders(table)
     cell_width = width / 2
     for index, cell in enumerate(table.rows[0].cells):
+        # 同时设置列宽（w:gridCol）和单元格宽度（w:tcW）：
+        # fixed layout 下两者不一致时，不同查看器会按不同宽度渲染。
+        table.columns[index].width = Inches(cell_width)
         cell.width = Inches(cell_width)
     left_width = cell_width - CELL_MARGIN_IN * 2
     _render_skills(table.rows[0].cells[0], data, profile, trace, left_width, scale)
@@ -420,6 +423,7 @@ def _render_band(doc, data, profile, trace, width, scale) -> None:
     table.autofit = False
     _table_no_borders(table)
     cell = table.rows[0].cells[0]
+    table.columns[0].width = Inches(width)
     cell.width = Inches(width)
     _shade_cell(cell, band["fill"])
     inner = width - CELL_MARGIN_IN * 2
@@ -478,8 +482,11 @@ def _render_stack(doc, data, profile, trace, scale) -> None:
 
     if profile["two_col_tail"]:
         keys = [k for k in profile["section_order"] if k not in {"skills", "certificates"}]
-        _render_sections(doc, data, profile, keys, trace, width, scale)
+        # 两列表格放在倒数第二，让"其他信息"仍收尾。
+        tail_index = keys.index("additional") if "additional" in keys else len(keys)
+        _render_sections(doc, data, profile, keys[:tail_index], trace, width, scale)
         _render_two_col_tail(doc, data, profile, trace, width, scale)
+        _render_sections(doc, data, profile, keys[tail_index:], trace, width, scale)
     else:
         _render_sections(doc, data, profile, profile["section_order"], trace, width, scale)
 
@@ -496,6 +503,8 @@ def _render_sidebar(doc, data, profile, traces, scale) -> None:
     _fixed_layout(table)
     _table_no_borders(table)
     left, right = table.rows[0].cells
+    table.columns[0].width = Inches(left_width)
+    table.columns[1].width = Inches(right_width)
     left.width = Inches(left_width)
     right.width = Inches(right_width)
     # 深色侧栏要铺满整页，否则看起来像半截色块；预留 0.08" 避免行高把内容顶到第 2 页。

@@ -61,7 +61,7 @@ def _check_docx_layout(path: Path, style: str | None) -> dict:
             "部分招聘系统会解析错行")
 
     body_width = width
-    if len(tables):
+    if len(tables) and profile["layout"] == "sidebar":
         first = tables[0]
         columns = first.findall(
             ".//{http://schemas.openxmlformats.org/wordprocessingml/2006/main}gridCol")
@@ -73,20 +73,32 @@ def _check_docx_layout(path: Path, style: str | None) -> dict:
     tabs_ok = tabs_total = 0
     misplaced = []
     min_size = 99.0
-    heading_orphan = False
-    paragraphs = list(doc.paragraphs)
-    for index, paragraph in enumerate(paragraphs):
+    head_body = list(doc.paragraphs)
+    heading_orphan = bool(head_body and head_body[-1].text.strip() in titles)
+
+    # 段落宽度决定 tab 位该落在哪里：正文用整幅宽度，侧栏里要按列宽算，
+    # 否则侧栏条目的日期对齐永远不会被检查到。
+    targets: list[tuple[object, float]] = [(p, body_width) for p in head_body]
+    if profile["layout"] == "sidebar" and len(tables):
+        grid = tables[0].findall(
+            ".//{http://schemas.openxmlformats.org/wordprocessingml/2006/main}gridCol")
+        column_widths = [int(col.get("{http://schemas.openxmlformats.org/wordprocessingml/2006/main}w")) / 1440
+                         for col in grid]
+        for row in doc.tables[0].rows:
+            for index, cell in enumerate(row.cells):
+                cell_width = (column_widths[index] if index < len(column_widths) else body_width) - 0.16
+                targets.extend((p, cell_width) for p in cell.paragraphs)
+
+    for position, (paragraph, paragraph_width) in enumerate(targets):
         text = paragraph.text.strip()
-        if "\t" in paragraph.text:
+        if "	" in paragraph.text:
             tabs_total += 1
             stops = paragraph.paragraph_format.tab_stops
             right = [s for s in stops if s.alignment == 2]  # WD_TAB_ALIGNMENT.RIGHT == 2
-            if right and abs(right[0].position.inches - body_width) <= 0.5:
+            if right and abs(right[0].position.inches - paragraph_width) <= 0.5:
                 tabs_ok += 1
             else:
-                misplaced.append(text or f"段落 #{index + 1}")
-        if text in titles and index == len(paragraphs) - 1:
-            heading_orphan = True
+                misplaced.append(text or f"段落 #{position + 1}")
         if text in titles:
             continue
         for run in paragraph.runs:

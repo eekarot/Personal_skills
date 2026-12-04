@@ -91,6 +91,22 @@ class LintTests(unittest.TestCase):
         self.assertTrue(any(i["check"] == "事实漂移" and i["level"] == "error"
                             for i in result["issues"]))
 
+    def test_strong_claim_elsewhere_in_source_needs_review_not_error(self):
+        # 原文的"独立"修饰的是包装改版，不是广告剪辑；
+        # 这属于"修饰范围可能被扩大"，要人确认，不是凭空捏造（凭空捏造才是 error）。
+        source = "独立完成 3 款包装改版。广告短视频剪辑。手机：139-0000-0000"
+        resume = {
+            "personal_info": {"name": "张三", "phone": "139-0000-0000"},
+            "summary": "3 款包装版式改版经验。",
+            "work_experience": [{
+                "company": "示例公司", "position": "剪辑实习生",
+                "highlights": ["独立完成 12 条竖屏广告剪辑，含字幕与调色"],
+            }],
+        }
+        result = lint(resume, source)
+        self.assertTrue(result["passed"], [i for i in result["issues"] if i["level"] == "error"])
+        self.assertTrue(any(i["check"] == "强主张词范围" for i in result["issues"]), result["issues"])
+
     def test_passes_rewritten_resume(self):
         result = lint(_good_resume(), SOURCE)
         self.assertTrue(result["passed"], [i for i in result["issues"] if i["level"] == "error"])

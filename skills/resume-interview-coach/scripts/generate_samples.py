@@ -78,7 +78,7 @@ def main() -> int:
             for row in table.rows:
                 for cell in row.cells:
                     parts.extend(p.text for p in cell.paragraphs if p.text.strip())
-        normalized = "".join(sorted("".join(parts)))
+        normalized = "".join(sorted(_collect(parts)))
         signatures.append((style_id, normalized, parts))
     baseline_id, baseline, _ = signatures[0]
     for style_id, signature, parts in signatures[1:]:

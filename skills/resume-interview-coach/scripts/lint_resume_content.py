@@ -147,6 +147,7 @@ def _iter_entries(data: dict[str, Any]):
 
 def lint(resume: dict[str, Any], source_text: str) -> dict[str, Any]:
     sentences = source_sentences(source_text)
+    source_all = "".join(sentences)
     resume_text = "\n".join(_resume_strings(resume))
     issues: list[dict[str, str]] = []
     comparisons: list[dict[str, Any]] = []
@@ -194,6 +195,14 @@ def lint(resume: dict[str, Any], source_text: str) -> dict[str, Any]:
                 add(
                     "review", "强主张词", location,
                     f"含强主张词「{word}」，请确认它的修饰对象没有从原句扩大",
+                    matched,
+                )
+            elif word in source_all:
+                # 原文别处有这个词，但本文最相似的句子没有：多半是合并句子时
+                # 把修饰范围扩大了（"独立完成 A；完成 B" → "独立负责 B 和 A"）。
+                add(
+                    "review", "强主张词范围", location,
+                    f"强主张词「{word}」出现在原文别处，但最相似的句子不含它；请确认修饰对象没有被扩大",
                     matched,
                 )
             else:
