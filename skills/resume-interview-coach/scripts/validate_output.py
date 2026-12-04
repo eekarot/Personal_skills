@@ -137,8 +137,8 @@ def _estimate_from_docx(doc, profile, body_width: float) -> int:
         fmt = paragraph.paragraph_format
         before = fmt.space_before.pt if fmt.space_before is not None else 0.0
         after = fmt.space_after.pt if fmt.space_after is not None else 0.0
-        left = fmt.left_indent.inches if fmt.left_indent is not None else 0.0
-        trace.append(paragraph_height_pt(text, size, max(body_width - left, 1.0), before, after,
+        # 与生成器保持同一套宽度口径，否则同一份文件会在两处算出不同页数。
+        trace.append(paragraph_height_pt(text, size, body_width, before, after,
                                          profile["body"]["line_spacing"]))
     usable = fit_height_pt(profile)
     pages, filled = 1, 0.0

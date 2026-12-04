@@ -61,6 +61,24 @@ class LintTests(unittest.TestCase):
         self.assertIn("原文依赖", checks)
         self.assertFalse(result["passed"])
 
+    def test_short_source_clause_allows_light_rewrite(self):
+        # 原文只有 6 个字的短句，改写后不该被判成照抄。
+        source = "负责包装设计。完成物料输出。"
+        resume = {"personal_info": {"name": "张三"},
+                  "work_experience": [{"company": "示例", "position": "实习",
+                                       "highlights": ["承接包装设计与版式落地"]}]}
+        result = lint(resume, source)
+        self.assertFalse([i for i in result["issues"] if i["check"] == "原文依赖"])
+
+    def test_flags_rejoined_source_clauses(self):
+        # 把原文两个分句原样拼成一条要点：信息量没增加，长度翻倍。
+        source = "完成公司抖音账号视频剪辑；独立完成广告宣传短视频剪辑、字幕、调色，产出适配抖音平台的投放素材。"
+        resume = {"personal_info": {"name": "张三"},
+                  "work_experience": [{"company": "示例", "position": "实习",
+                                       "highlights": ["完成公司抖音账号视频剪辑、广告宣传短视频剪辑、字幕与调色，产出抖音投放素材"]}]}
+        result = lint(resume, source)
+        self.assertTrue([i for i in result["issues"] if i["check"] == "原文依赖"], result["issues"])
+
     def test_flags_empty_phrase(self):
         resume = {
             "personal_info": {"name": "张三"},
@@ -105,7 +123,8 @@ class LintTests(unittest.TestCase):
         }
         result = lint(resume, source)
         self.assertTrue(result["passed"], [i for i in result["issues"] if i["level"] == "error"])
-        self.assertTrue(any(i["check"] == "强主张词范围" for i in result["issues"]), result["issues"])
+        self.assertTrue(any(i["check"].startswith("强主张词") and i["level"] == "review"
+                            for i in result["issues"]), result["issues"])
 
     def test_passes_rewritten_resume(self):
         result = lint(_good_resume(), SOURCE)

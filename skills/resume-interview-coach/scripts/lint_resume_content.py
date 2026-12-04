@@ -24,6 +24,10 @@ from pathlib import Path
 from typing import Any
 
 SIMILARITY_LIMIT = 0.60
+# 原文只有十几个字的短事实句（"负责品类调研""完成抖音账号视频剪辑"）本身没多少
+# 可改写的空间，按 60% 判会把合法改写也拦住；短句只在几乎逐字复制时才报警。
+SHORT_SENTENCE_CHARS = 20
+SHORT_SENTENCE_LIMIT = 0.85
 MAX_BULLET_CHARS = 45
 MAX_SUMMARY_CHARS = 100
 MIN_ANCHOR_RATIO = 0.8
@@ -81,6 +85,16 @@ def source_sentences(source_text: str) -> list[str]:
         if len(_norm(text)) >= 6 and text not in seen:
             seen.append(text)
     return seen
+
+
+def source_windows(sentences: list[str]) -> list[str]:
+    """相邻两句拼成的窗口。
+
+    原文里"完成抖音账号视频剪辑；独立完成广告短视频剪辑……"这种分号句，
+    按句子比对时每个短句都能单独放过（短句阈值 85%），但把两个短句原样拼成
+    一条要点，正是"合并句子造成信息膨胀"的典型手法，必须能被抓到。
+    """
+    return [sentences[i] + sentences[i + 1] for i in range(len(sentences) - 1)]
 
 
 def best_source_match(text: str, sentences: list[str]) -> tuple[str, float]:
@@ -147,6 +161,7 @@ def _iter_entries(data: dict[str, Any]):
 
 def lint(resume: dict[str, Any], source_text: str) -> dict[str, Any]:
     sentences = source_sentences(source_text)
+    candidates = sentences + source_windows(sentences)
     source_all = "".join(sentences)
     resume_text = "\n".join(_resume_strings(resume))
     issues: list[dict[str, str]] = []
@@ -161,15 +176,17 @@ def lint(resume: dict[str, Any], source_text: str) -> dict[str, Any]:
     anchor_total = anchor_ok = 0
 
     for location, text in entries:
-        matched, ratio = best_source_match(text, sentences)
+        matched, ratio = best_source_match(text, candidates)
         comparisons.append(
             {"location": location, "text": text, "source": matched, "similarity": round(ratio, 3)}
         )
 
-        if location != "summary" and ratio > SIMILARITY_LIMIT:
+        limit = (SIMILARITY_LIMIT if len(_norm(matched)) >= SHORT_SENTENCE_CHARS
+                 else SHORT_SENTENCE_LIMIT)
+        if location != "summary" and ratio > limit:
             add(
                 "error", "原文依赖", location,
-                f"与原文相似度 {ratio:.0%}，超过 {SIMILARITY_LIMIT:.0%}；只换了措辞，没有增加信息",
+                f"与原文相似度 {ratio:.0%}，超过 {limit:.0%}；只换了措辞，没有增加信息",
                 matched,
             )
 

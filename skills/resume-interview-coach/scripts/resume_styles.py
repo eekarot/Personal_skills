@@ -23,9 +23,9 @@ PAGE_HEIGHT_IN = 11.69
 LINE_HEIGHT_FACTOR_CJK = 1.72
 LINE_HEIGHT_FACTOR_LATIN = 1.30
 
-# 估算留 3% 余量：Word / WPS / LibreOffice 的字符宽度略有差异，贴着边缘的版式
-# 在另一端的渲染器里可能多出一行。
-PAGE_SAFETY = 0.97
+# 估算留 1% 余量即可：实测 Word 渲染与估算相差 < 1%，3% 余量会把刚好 1 页的
+# 简历误报成 2 页。真正的跨渲染器风险靠 validate_output.py --render 兜底。
+PAGE_SAFETY = 0.99
 
 BASE: dict[str, Any] = {
     "family": "ats",
