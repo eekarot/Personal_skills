@@ -61,7 +61,7 @@ ANCHOR_DIMENSIONS = tuple(name for name, _ in ANCHOR_PATTERNS)
 YEAR_LIKE = re.compile(r"^(19|20)\d\d(\.\d+)?$")
 YEAR_IN_TEXT = re.compile(r"(19|20)\d\d(?:\.\d+)?(?:年)?")
 
-# 日期、电话、邮箱里的数字不是人事数据，先剥离再比对，否则 2001-03-15 会被拆成 10 和 02。
+# 日期、电话、邮箱里的数字不是人事数据，先剥离再比对，否则 2001-03-15 会被拆成 03 和 15。
 NON_FACT_NUMBERS = re.compile(
     r"第\s*\d+\s*页"
     r"|1[3-9]\d{9}"

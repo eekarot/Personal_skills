@@ -13,5 +13,6 @@ skills/*/.vite/
 __pycache__/
 *.py[cod]
 
-# 简历工具的实际运行产物（含个人信息，不入库）
-skills/resume-interview-coach/dist/v2/
+# 简历工具的运行产物：含真实简历、手机号、证件照（见 SKILL.md 第 1/2 步）
+# 任何层级的 dist/ 与 resume_output/ 一律不入库
+resume_output/
